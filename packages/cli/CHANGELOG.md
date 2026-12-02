@@ -1,3 +1,10 @@
+# [@datalabrotterdam/nova-ai-cli-v1.3.0](https://github.com/Datalab-Rotterdam/nova-ai-cli/compare/@datalabrotterdam/nova-ai-cli@1.2.0...@datalabrotterdam/nova-ai-cli@1.3.0) (2026-12-02)
+
+
+### Features
+
+* **cli:** ! shell commands, # memory notes, double-Esc rewind and more commands ([597587e](https://github.com/Datalab-Rotterdam/nova-ai-cli/commit/597587e9b68be6e95827e758350cc74f4cadce08))
+
 # [@datalabrotterdam/nova-ai-cli-v1.2.0](https://github.com/Datalab-Rotterdam/nova-ai-cli/compare/@datalabrotterdam/nova-ai-cli@1.1.0...@datalabrotterdam/nova-ai-cli@1.2.0) (2026-11-11)
 
 
