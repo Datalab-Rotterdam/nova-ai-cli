@@ -1,3 +1,15 @@
+# [@datalabrotterdam/nova-ai-agent-v1.1.0](https://github.com/Datalab-Rotterdam/nova-ai-cli/compare/@datalabrotterdam/nova-ai-agent@1.0.0...@datalabrotterdam/nova-ai-agent@1.1.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **agent:** make terminal login hints independent of the command name ([192826b](https://github.com/Datalab-Rotterdam/nova-ai-cli/commit/192826b81695dc8699bc8fe32c3f67c4be1e359a))
+
+
+### Features
+
+* **agent:** built-in /init, /review, /pr-comments and /security-review ([3d9431b](https://github.com/Datalab-Rotterdam/nova-ai-cli/commit/3d9431bbcd4f4bd713a9f732e2ecd75ac20a519c))
+
 # [@datalabrotterdam/nova-ai-agent-v1.0.1-alpha.1](https://github.com/Datalab-Rotterdam/nova-ai-cli/compare/@datalabrotterdam/nova-ai-agent@1.0.0...@datalabrotterdam/nova-ai-agent@1.0.1-alpha.1) (2026-11-14)
 
 
