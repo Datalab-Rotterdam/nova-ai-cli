@@ -7,6 +7,7 @@ import { NovaAI, NovaAIError } from "@datalabrotterdam/nova-sdk";
 import { chooseDefaultModel } from "../core/model-capabilities.js";
 import { createNovaClient } from "../core/nova-client.js";
 import { standalone, standaloneAssets } from "../core/standalone.js";
+import { AGENT_PACKAGE_NAME, resolvePackageJson } from "../core/version.js";
 import { dir, json, WebServer } from "@sourceregistry/node-webserver";
 import {
   credentialsPath,
@@ -23,11 +24,14 @@ export const SETUP_TOKEN_HEADER = "x-nova-setup-token";
 function resolveUiDir(): string {
   if (standalone()) return join(standaloneAssets(), "setup-ui");
   const moduleDir = dirname(fileURLToPath(import.meta.url));
+  const agentPackage = resolvePackageJson(AGENT_PACKAGE_NAME, import.meta.url);
   const candidates = [
     // Running from src/acp/auth-server.ts via tsx.
     join(moduleDir, "web", "dist"),
     // Running from the compiled package (dist/acp/auth-server.js).
     join(moduleDir, "..", "..", "src", "acp", "web", "dist"),
+    // Bundled into another package (the CLI): the agent is its dependency.
+    ...(agentPackage ? [join(dirname(agentPackage), "src", "acp", "web", "dist")] : []),
   ];
 
   const uiDir = candidates.find((candidate) => existsSync(candidate));
