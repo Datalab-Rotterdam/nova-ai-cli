@@ -17,7 +17,7 @@ import {
   type ContextCompactionResult,
 } from "../core/context-compaction.js";
 import { installSkills } from "@datalabrotterdam/nova-ai-skills";
-import { readCredentials } from "../core/credentials.js";
+import { API_KEY_URL, readCredentials } from "../core/credentials.js";
 import { AUTOPILOT_MAX_TOOL_ROUNDS, isInteractionMode } from "../core/interaction-modes.js";
 import {
   closeMcpConnections,
@@ -466,7 +466,7 @@ export class NovaAgent implements AgentRuntime {
             { name: "NOVA_API_KEY", label: "Nova API key", secret: true },
             { name: "NOVA_MODEL", label: "Default model", secret: false, optional: true },
           ],
-          link: "https://platform.nova.datalabrotterdam.nl/dashboard/api-keys",
+          link: API_KEY_URL,
         },
         {
           type: "terminal",

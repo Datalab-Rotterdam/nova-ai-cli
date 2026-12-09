@@ -521,6 +521,10 @@ function writeFailure(
 }
 
 function errorMessage(error: unknown): string {
+  // ACP's auth_required: -p cannot ask for a key, so say how to get one.
+  if ((error as { code?: unknown } | null)?.code === -32000) {
+    return "nova-ai isn't connected to a Nova AI account yet. Run `nova-ai login` once, or set NOVA_API_KEY.";
+  }
   return error instanceof Error ? error.message : String(error);
 }
 

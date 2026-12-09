@@ -16,6 +16,10 @@ export type StoredCredentials = {
   defaultEffort?: string;
 };
 
+/** Opens the dashboard's new-key form with a name and every scope already ticked (same scopes as Nova AI Desktop). */
+export const API_KEY_URL =
+  "https://platform.nova.datalabrotterdam.nl/dashboard/api-keys?name=Nova%20AI%20CLI&scopes=llm:call,embeddings:create,images:generate,models:read,audio:transcribe,audio:translate,audio:synthesis";
+
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
 

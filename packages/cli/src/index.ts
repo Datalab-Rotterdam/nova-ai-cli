@@ -82,13 +82,21 @@ async function main(): Promise<number> {
       return code;
     }
     case "login": {
-      const { runLogin } = await import("@datalabrotterdam/nova-ai-agent/commands/login.js");
-      const code = await runLogin(command.args);
+      // A plain `nova-ai login` in a terminal gets the guided screen; flags, pipes and editors keep runLogin.
+      const guided = command.args.length === 0 && process.stdin.isTTY && process.stdout.isTTY;
+      let code: number;
+      if (guided) {
+        code = (await (await import("./tui/sign-in.js")).signIn()) ? 0 : 1;
+      } else {
+        const { runLogin } = await import("@datalabrotterdam/nova-ai-agent/commands/login.js");
+        code = await runLogin(command.args);
+      }
       if (code === 0) {
         const { browserSetupDisabled, describeBrowserSetup, setUpBrowser } = await import("./browser-setup.js");
         if (!browserSetupDisabled()) {
+          const { colors } = await import("./tui/ink/theme.js");
           await setUpBrowser().then(
-            (result) => process.stderr.write(`${describeBrowserSetup(result)}\n`),
+            (result) => process.stderr.write(guided ? `  ${colors.faint(describeBrowserSetup(result))}\n\n` : `${describeBrowserSetup(result)}\n`),
             () => undefined,
           );
         }
@@ -97,7 +105,7 @@ async function main(): Promise<number> {
     }
     case "logout": {
       const { runLogout } = await import("@datalabrotterdam/nova-ai-agent/commands/login.js");
-      return runLogout();
+      return runLogout(undefined, command.args);
     }
     case "tui": {
       let options;
