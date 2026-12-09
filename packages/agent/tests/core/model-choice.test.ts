@@ -47,6 +47,17 @@ test("the default model is the first chat model with tool calls, never an embedd
   assert.equal(chooseDefaultModel(catalog.filter((model) => model.id === "bge-m3")), undefined);
 });
 
+test("Qwen 4 is the default coding model when Nova offers it, else Qwen 3.8", () => {
+  const model = (id: string, name = id, capabilities = ["function_calling", "text"]) =>
+    ({ id, name, object: "model", created: 0, owned_by: "nova", capabilities }) as unknown as ModelResponse;
+  const qwen38 = model("qwen3.8:27b", "Qwen3.8-27B");
+  // The catalog as Nova lists it today: Qwen 3.8 wins over models listed before it.
+  assert.equal(chooseDefaultModel([...catalog, model("glm-5.3-flash"), qwen38]), "qwen3.8:27b");
+  assert.equal(chooseDefaultModel([...catalog, qwen38, model("qwen4:35b-a3b", "Qwen4-35B-A3B")]), "qwen4:35b-a3b");
+  assert.equal(chooseDefaultModel([...catalog, model("qwen4:8b"), model("qwen3.8:4b")]), "gemma4:26b", "only these exact ids");
+  assert.equal(chooseDefaultModel([...catalog, model("qwen3.8:27b", "Qwen3.8-27B", ["text"])]), "gemma4:26b", "needs tool calls");
+});
+
 test("a saved model is kept unless the catalog knows it cannot chat", () => {
   assert.equal(resolveDefaultModel(catalog, "bge-m3"), "gemma4:26b");
   assert.equal(resolveDefaultModel(catalog, "whisper-large-v3-turbo"), "gemma4:26b");

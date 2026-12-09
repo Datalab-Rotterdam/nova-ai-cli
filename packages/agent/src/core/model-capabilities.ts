@@ -60,10 +60,18 @@ export function chatModels<T extends Pick<ModelResponse, "capabilities"> & { ena
   return models.filter((model) => model.enabled !== false && isChatModel(model));
 }
 
-/** The best chat model: the first with native tool calls, else the first one. */
+/** Preferred coding models by Nova model id, best first: Qwen 4 once Nova offers it, else Qwen 3.8. */
+const PREFERRED_MODELS = ["qwen4:35b-a3b", "qwen3.8:27b"];
+
+/**
+ * The best chat model: a preferred coding model with native tool calls, else
+ * the first with native tool calls, else the first one.
+ */
 export function chooseDefaultModel(models: ModelResponse[]): string | undefined {
   const usable = chatModels(models);
-  return (usable.find(modelSupportsToolCalls) ?? usable[0])?.id;
+  const withTools = usable.filter(modelSupportsToolCalls);
+  const preferred = PREFERRED_MODELS.find((id) => withTools.some((model) => model.id === id));
+  return preferred ?? (withTools[0] ?? usable[0])?.id;
 }
 
 /**
