@@ -98,7 +98,8 @@ import {
   PERMISSION_MODES,
 } from "../core/policy/settings.js";
 import type { AgentRuntime } from "./agent-runtime.js";
-import { runBrowserAuth } from "./auth-server.js";
+import { openBrowser, runBrowserAuth } from "./auth-server.js";
+import { finishDeviceSignIn, startDeviceSignIn } from "../core/nova-account.js";
 import { BackgroundService } from "./background-service.js";
 import { ModelService, THOUGHT_LEVEL_CONFIG_ID } from "./model-service.js";
 import { NesService } from "./nes-service.js";
@@ -141,6 +142,7 @@ export type SkillState = Pick<SkillDefinition, "name" | "description" | "source"
 
 let skillsInstall: Promise<string[]> | undefined;
 
+const NOVA_ACCOUNT_AUTH_METHOD_ID = "nova-account";
 const AUTH_METHOD_ID = "nova-api-key";
 const ENV_AUTH_METHOD_ID = "nova-api-key-env";
 const TERMINAL_AUTH_METHOD_ID = "nova-login-terminal";
@@ -452,10 +454,15 @@ export class NovaAgent implements AgentRuntime {
       },
       authMethods: [
         {
+          id: NOVA_ACCOUNT_AUTH_METHOD_ID,
+          name: "Sign in with Nova",
+          description:
+            "Opens Nova's sign-in page in your browser. Your organization decides which models you can use.",
+        },
+        {
           id: AUTH_METHOD_ID,
           name: "Nova API Key",
-          description:
-            "Opens a local page in your browser to connect your DataLab Rotterdam Nova AI account.",
+          description: "Opens a local page in your browser to paste a Nova API key.",
         },
         {
           type: "env_var",
@@ -472,7 +479,7 @@ export class NovaAgent implements AgentRuntime {
           type: "terminal",
           id: TERMINAL_AUTH_METHOD_ID,
           name: "Log in in a terminal",
-          description: "Runs `login --no-browser` in a terminal: paste your Nova API key (hidden input).",
+          description: "Runs `login --no-browser` in a terminal: shows a code to confirm on Nova's sign-in page.",
           args: ["login", "--no-browser"],
         },
       ],
@@ -984,7 +991,7 @@ export class NovaAgent implements AgentRuntime {
       if (!readCredentials()) {
         throw acp.RequestError.authRequired(
           { methodId: params.methodId },
-          "No Nova API key is stored yet; the terminal login did not finish.",
+          "Not signed in yet; the terminal login did not finish.",
         );
       }
       return {};
@@ -997,6 +1004,13 @@ export class NovaAgent implements AgentRuntime {
           "NOVA_API_KEY is not set in the agent's environment.",
         );
       }
+      return {};
+    }
+    if (params.methodId === NOVA_ACCOUNT_AUTH_METHOD_ID) {
+      // The code is in the page's address, so the person only confirms it there.
+      const device = await startDeviceSignIn();
+      openBrowser(device.verification_uri_complete ?? device.verification_uri);
+      await finishDeviceSignIn(device);
       return {};
     }
     if (params.methodId !== AUTH_METHOD_ID) {

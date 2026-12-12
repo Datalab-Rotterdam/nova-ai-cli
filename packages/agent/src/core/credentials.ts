@@ -19,19 +19,21 @@ export type StoredCredentials = {
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
 
+/**
+ * Stands in for the key when the CLI is signed in with a Nova account
+ * (nova-account.ts): code that passes `credentials.apiKey` on keeps working,
+ * and `createNovaClient` turns it into short-lived, renewed access tokens.
+ */
+export const NOVA_ACCOUNT_KEY = "nova-account";
+
 export function credentialsPath(): string {
   return join(novaHomeRoot(), "credentials.json");
 }
 
 /**
- * Single place that owns "how we get the Nova API key", so swapping this for
- * an OAuth-based Agent Auth flow later only touches this file.
- *
- * TODO(oidc): today the credential is an API key the user pastes in. It will
- * move to an OIDC binding with the Nova platform (device-code flow for
- * headless/SSH, auth code + PKCE via auth-server.ts for desktop) with
- * short-lived, refreshed tokens. The stored shape then becomes
- * `{ type: "api_key" | "oidc", ... }`; existing API-key files must keep working.
+ * Single place that owns "how we get the Nova credential": NOVA_API_KEY, else
+ * the file. The file holds either an API key (`apiKey`) or a Nova sign-in
+ * (`nova`, see nova-account.ts); for a sign-in, `apiKey` is NOVA_ACCOUNT_KEY.
  */
 export function readCredentials(): StoredCredentials | null {
   const envApiKey = process.env.NOVA_API_KEY;
@@ -41,19 +43,28 @@ export function readCredentials(): StoredCredentials | null {
   return readStoredCredentials();
 }
 
+/** The file as stored, or {} when absent or malformed. Other Nova apps keep their own fields here too. */
+export function readCredentialsFile(): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(credentialsPath(), "utf8"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function signedInWithNova(file: Record<string, unknown>): boolean {
+  const nova = file.nova as Record<string, unknown> | undefined;
+  return !!nova && typeof nova === "object" && typeof nova.refresh_token === "string" && !!nova.refresh_token;
+}
+
 /** Credentials from the file only, ignoring NOVA_API_KEY; null when absent or malformed. */
 export function readStoredCredentials(): StoredCredentials | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(credentialsPath(), "utf8"));
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return null;
-  }
-  const { apiKey, defaultModel, defaultEffort } = parsed as Record<string, unknown>;
-  if (typeof apiKey !== "string" || !apiKey.trim()) return null;
+  const file = readCredentialsFile();
+  const { defaultModel, defaultEffort } = file;
+  const apiKey =
+    typeof file.apiKey === "string" && file.apiKey.trim() ? file.apiKey : signedInWithNova(file) ? NOVA_ACCOUNT_KEY : null;
+  if (!apiKey) return null;
   return {
     apiKey,
     defaultModel:
@@ -70,6 +81,18 @@ export function readStoredCredentials(): StoredCredentials | null {
  * existing, looser file would otherwise keep its permissions.
  */
 export function writeCredentials(credentials: StoredCredentials): void {
+  if (credentials.apiKey !== NOVA_ACCOUNT_KEY) {
+    // A key replaces whatever was stored, a Nova sign-in included.
+    writeCredentialsFile(credentials);
+    return;
+  }
+  // The account marker is not a key: keep the stored sign-in with the new settings.
+  const { apiKey: _marker, ...settings } = credentials;
+  writeCredentialsFile({ ...settings, nova: readCredentialsFile().nova });
+}
+
+/** Writes the whole file (see writeCredentials for the permissions). */
+export function writeCredentialsFile(credentials: Record<string, unknown>): void {
   const path = credentialsPath();
   const dir = dirname(path);
   mkdirSync(dir, { recursive: true, mode: DIR_MODE });
