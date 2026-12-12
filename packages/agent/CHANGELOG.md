@@ -1,3 +1,10 @@
+# [@datalabrotterdam/nova-ai-agent-v1.2.0](https://github.com/Datalab-Rotterdam/nova-ai-cli/compare/@datalabrotterdam/nova-ai-agent@1.1.0...@datalabrotterdam/nova-ai-agent@1.2.0) (2026-12-12)
+
+
+### Features
+
+* **login:** sign in with Nova, no API key needed ([28aa8dc](https://github.com/Datalab-Rotterdam/nova-ai-cli/commit/28aa8dc2300a4f335fe2cc97122d76c71ef99e70))
+
 # [@datalabrotterdam/nova-ai-agent-v1.1.0](https://github.com/Datalab-Rotterdam/nova-ai-cli/compare/@datalabrotterdam/nova-ai-agent@1.0.0...@datalabrotterdam/nova-ai-agent@1.1.0) (2026-12-02)
 
 
