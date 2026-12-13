@@ -4,7 +4,8 @@
 // --tui also drives the interactive UI and the setup page, and needs the repo's npm dependencies.
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -213,23 +214,40 @@ function tuiChecks() {
     // one, so PATH holds stubs, which also show the command was called. Windows has no way
     // to replace rundll32, but CI has no browser. Ctrl+C ends login because node-pty's kill
     // can leave the process unable to exit on Windows.
-    async "login serves the setup page"() {
+    async "login shows the sign-in code and opens Nova's page"() {
+      // A fake Nova Auth: hands out a device code, then keeps the device waiting.
+      const auth = createServer((request, response) => {
+        response.setHeader("content-type", "application/json");
+        if (request.url === "/oauth/device_authorization") {
+          response.end(JSON.stringify({
+            device_code: "smoke-device", user_code: "SMOK-E123", expires_in: 600, interval: 1,
+            verification_uri: "https://platform.example/auth/device",
+            verification_uri_complete: "https://platform.example/auth/device?user_code=SMOK-E123",
+          }));
+        } else {
+          response.statusCode = 400;
+          response.end(JSON.stringify({ error: "authorization_pending" }));
+        }
+      });
+      await new Promise((ready) => auth.listen(0, "127.0.0.1", ready));
       const stubs = folder("stubs");
       const opened = join(sandbox, "opened");
       for (const name of ["open", "xdg-open"]) {
         writeFileSync(join(stubs, name), `#!/bin/sh\nprintf %s "$1" > "${opened}"\n`, { mode: 0o755 });
       }
-      const { child, state, screen } = open(["login"], { ...baseEnv, NOVA_API_KEY: "", PATH: stubs });
+      const NOVA_AUTH_URL = `http://127.0.0.1:${auth.address().port}`;
+      const { child, state, screen } = open(["login"], { ...baseEnv, NOVA_API_KEY: "", NOVA_AUTH_URL, PATH: stubs });
       try {
-        const url = await poll(() => /http:\/\/127\.0\.0\.1:\d+/.exec(screen())?.[0], () => `the login URL\n${screen()}`);
-        const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-        assert.equal(response.status, 200);
-        assert.match(await response.text(), /<html/i);
-        if (!windows) await poll(() => existsSync(opened), "the browser command");
+        await poll(() => /SMOK-E123/.test(screen()) && /platform\.example\/auth\/device/.test(screen()), () => `the sign-in code\n${screen()}`);
+        if (!windows) {
+          await poll(() => existsSync(opened), "the browser command");
+          assert.match(readFileSync(opened, "utf8"), /user_code=SMOK-E123/);
+        }
         child.write("\u0003");
         await poll(() => state.exit, () => `login to stop\n${screen()}`, 5_000);
       } finally {
         if (!state.exit) child.kill();
+        auth.close();
       }
     },
   };
