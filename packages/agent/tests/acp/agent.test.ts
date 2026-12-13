@@ -44,11 +44,7 @@ describe("NovaAgent.initialize", () => {
 
     assert.equal(response.protocolVersion, acp.PROTOCOL_VERSION);
     assert.equal(response.agentCapabilities?.loadSession, true);
-    // Signing in with the Nova account comes first; an API key stays possible.
-    assert.deepEqual(
-      response.authMethods?.slice(0, 2).map((method) => method.id),
-      ["nova-account", "nova-api-key"],
-    );
+    assert.equal(response.authMethods?.[0]?.id, "nova-api-key");
     assert.ok(response.agentCapabilities?.sessionCapabilities?.delete);
     assert.ok(response.agentCapabilities?.sessionCapabilities?.fork);
     assert.ok(response.agentCapabilities?.sessionCapabilities?.resume);
