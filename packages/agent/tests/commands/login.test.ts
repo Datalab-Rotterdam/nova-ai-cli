@@ -40,7 +40,7 @@ describe("nova-ai login / logout", () => {
       assert.deepEqual(readStoredCredentials(), { apiKey: "secret-key", defaultModel: "m1" });
     });
     const logout: string[] = [];
-    assert.equal(runLogout({ stdout: { write: (c: string) => logout.push(c) } }), 0);
+    assert.equal(await runLogout({ stdout: { write: (c: string) => logout.push(c) } }), 0);
     assert.equal(readStoredCredentials(), null);
     assert.match(logout.join(""), /removed/);
   });
