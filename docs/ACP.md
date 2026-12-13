@@ -47,17 +47,11 @@ The agent answers with:
 
 | `authMethods[].id` | Type | What happens |
 |---|---|---|
-| `nova-account` | agent | Sign in with Nova: `authenticate` opens Nova's sign-in page with a device code filled in; resolves once the person confirms it |
 | `nova-api-key` | agent | `authenticate` opens a local page in the browser; resolves once a valid key is stored |
 | `nova-api-key-env` | `env_var` | Start the agent with `NOVA_API_KEY` (and optionally `NOVA_MODEL`) |
-| `nova-login-terminal` | `terminal` | The client runs the agent's command with `login --no-browser` in a terminal: it shows the address and code to confirm |
+| `nova-login-terminal` | `terminal` | The client runs the agent's command with `login --no-browser` in a terminal (hidden key input) |
 
-Signing in with Nova (OAuth device flow, client `nova-ai-cli`, audience
-`nova-cli`) needs no API key: the person's organization decides whether the
-CLI may be used and with which models. Only the refresh token is kept, under
-`nova` in `~/.nova-ai/credentials.json`; access tokens last five minutes and
-are renewed one at a time across processes. `login --api-key` still stores a
-key. Keys are stored in `~/.nova-ai/credentials.json` (mode 0600). A request that
+Keys are stored in `~/.nova-ai/credentials.json` (mode 0600). A request that
 needs Nova without credentials fails with `authRequired`.
 
 ## Sessions
