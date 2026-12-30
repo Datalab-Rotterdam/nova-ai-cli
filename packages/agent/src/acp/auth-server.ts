@@ -4,7 +4,6 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NovaAI, NovaAIError } from "@datalabrotterdam/nova-sdk";
-import { chooseDefaultModel } from "../core/model-capabilities.js";
 import { createNovaClient } from "../core/nova-client.js";
 import { standalone, standaloneAssets } from "../core/standalone.js";
 import { dir, json, WebServer } from "@sourceregistry/node-webserver";
@@ -60,13 +59,13 @@ export function openBrowser(url: string): void {
 }
 
 /**
- * Checks a key against Nova and picks the default model: a chat model, with
- * native tool calls when there is one (never an embedding or speech model).
+ * Checks a key against Nova. No default model is stored: each session picks
+ * one from the live catalog (chooseDefaultModel), so a better model such as
+ * Qwen 4 is used as soon as Nova offers it. /model stores a choice the user makes.
  */
 export async function validateApiKey(apiKey: string): Promise<StoredCredentials> {
-  const client = createNovaClient(apiKey);
-  const { data: models } = await client.models.list({ limit: 100 });
-  return { apiKey, defaultModel: chooseDefaultModel(models) };
+  await createNovaClient(apiKey).models.list({ limit: 1 });
+  return { apiKey };
 }
 
 export type AuthServerOptions = {

@@ -2,7 +2,8 @@
   import { onMount } from "svelte";
 
   const apiKeyUrl =
-    "https://platform.nova.datalabrotterdam.nl/dashboard/api-keys?name=Nova%20AI%20VSCode%20Extensie&scopes=models:read,llm:call";
+    // ponytail: copy of API_KEY_URL in core/credentials.ts (separate Vite build); keep them in sync
+    "https://platform.nova.datalabrotterdam.nl/dashboard/api-keys?name=Nova%20AI%20CLI&scopes=llm:call,embeddings:create,images:generate,models:read,audio:transcribe,audio:translate,audio:synthesis";
   const docsUrl = "https://docs.datalabrotterdam.nl/services/nova-ai";
 
   type Theme = "light" | "dark" | "auto";

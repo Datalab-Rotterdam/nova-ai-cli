@@ -27,7 +27,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (first === "logout") {
     const { runLogout } = await import("./commands/login.js");
-    return runLogout();
+    return runLogout(undefined, rest);
   }
   if (first === undefined || (first === "--acp" && rest.length === 0)) {
     const { default: runAcp } = await import("./acp/index.js");

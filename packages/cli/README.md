@@ -33,7 +33,7 @@ memory, MCP servers and settings.
 ## Install
 
 You need a Nova AI API key
-([get one](https://platform.nova.datalabrotterdam.nl/dashboard/api-keys)), and
+([get one](https://platform.nova.datalabrotterdam.nl/dashboard/api-keys?name=Nova%20AI%20CLI&scopes=llm:call,embeddings:create,images:generate,models:read,audio:transcribe,audio:translate,audio:synthesis)), and
 for npm Node.js 22.19 or newer. Without Node.js, use a
 [standalone binary](#standalone-binary).
 
@@ -125,6 +125,36 @@ Interactive options:
   -c, --continue                  Continue the most recent session in this folder
       --model <id>                Use this model
 ```
+
+### Uninstall
+
+Sign out, unregister the browser host (only the registration that runs this
+`nova-ai`; Nova AI Desktop and VS Code keep theirs), then remove the binary.
+
+macOS and Linux:
+
+```sh
+nova-ai logout
+nova-ai browser-host uninstall --carrier "$(command -v nova-ai)"
+rm "$(command -v nova-ai)"
+```
+
+Windows PowerShell:
+
+```powershell
+nova-ai logout
+nova-ai browser-host uninstall --carrier (Get-Command nova-ai).Source
+Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\nova-ai"
+```
+
+Then remove `%LOCALAPPDATA%\Programs\nova-ai` from your user `Path` (Settings
+› System › About › Advanced system settings › Environment Variables).
+
+Installed with npm: `npm uninstall -g @datalabrotterdam/nova-ai-cli` instead of
+removing the binary.
+
+Your settings, memory and sessions stay in `~/.nova-ai`; delete that folder too
+to remove everything. Other Nova apps use it as well.
 
 ## Terminal UI
 

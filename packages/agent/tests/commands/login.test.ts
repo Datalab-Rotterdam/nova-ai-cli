@@ -37,7 +37,8 @@ describe("nova-ai login / logout", () => {
       const { io, out } = pipedIo("  secret-key \n");
       assert.equal(await runLogin([], io), 0);
       assert.match(out.join(""), /Logged in/);
-      assert.deepEqual(readStoredCredentials(), { apiKey: "secret-key", defaultModel: "m1" });
+      assert.equal(readStoredCredentials()?.apiKey, "secret-key");
+      assert.equal(readStoredCredentials()?.defaultModel, undefined, "no default model: each session picks one from the catalog");
     });
     const logout: string[] = [];
     assert.equal(runLogout({ stdout: { write: (c: string) => logout.push(c) } }), 0);
@@ -52,6 +53,17 @@ describe("nova-ai login / logout", () => {
       assert.match(err.join(""), /rejected/);
       assert.equal(readStoredCredentials(), null);
     });
+  });
+
+  it("logout --help shows help and keeps the stored key", async () => {
+    await withFetch(200, async () => assert.equal(await runLogin([], pipedIo("keep-me\n").io), 0));
+    const { io, out, err } = pipedIo("");
+    assert.equal(runLogout(io, ["--help"]), 0);
+    assert.match(out.join(""), /Usage: nova-ai logout/);
+    assert.equal(runLogout(io, ["--bogus"]), 2);
+    assert.match(err.join(""), /Unknown option/);
+    assert.equal(readStoredCredentials()?.apiKey, "keep-me");
+    runLogout(io);
   });
 
   it("rejects unknown options", async () => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type * as acp from "@agentclientprotocol/sdk";
+import { RequestError } from "@agentclientprotocol/sdk";
 import {
   parseHeadlessArgs,
   runHeadless,
@@ -79,6 +80,28 @@ test("plain headless mode prints only assistant text and maps the safety limit",
   assert.equal(exitCode, 3);
   assert.equal(stdout.value, "finished\n");
   assert.equal(stderr.value, "");
+});
+
+test("headless mode without an account says how to log in", async () => {
+  const stdout = capture();
+  const stderr = capture();
+  const fake = fakeRuntime("end_turn");
+  Object.assign(fake.agent, {
+    newSession: async () => {
+      throw RequestError.authRequired();
+    },
+  });
+
+  const exitCode = await runHeadless(["--no-mcp", "hello"], {
+    agent: fake.agent,
+    clientFactory: fake.clientFactory,
+    stdout,
+    stderr,
+    registerSignals: false,
+  });
+
+  assert.equal(exitCode, 1);
+  assert.match(stderr.value, /nova-ai login/);
 });
 
 test("headless mode reads a prompt from piped stdin", async () => {

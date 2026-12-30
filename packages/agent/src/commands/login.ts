@@ -1,6 +1,6 @@
 import { NovaAIError } from "@datalabrotterdam/nova-sdk";
 import { runBrowserAuth, validateApiKey } from "../acp/auth-server.js";
-import { credentialsPath, deleteCredentials, writeCredentials } from "../core/credentials.js";
+import { API_KEY_URL, credentialsPath, deleteCredentials, writeCredentials } from "../core/credentials.js";
 
 export type LoginIo = {
   stdin: NodeJS.ReadStream;
@@ -19,7 +19,7 @@ ${"~"}/.nova-ai/credentials.json (readable only by you).
   --no-browser    Asks for the key in this terminal (input is hidden)
   piped stdin     Reads the key from stdin, e.g.  echo "$KEY" | nova-ai login
 
-Get a key at https://platform.nova.datalabrotterdam.nl/dashboard/api-keys`;
+Get a key at ${API_KEY_URL}`;
 
 /**
  * `nova-ai login`. Also the ACP "terminal" auth method: editors run
@@ -53,7 +53,23 @@ export async function runLogin(args: string[], io: LoginIo = defaultIo()): Promi
   }
 }
 
-export function runLogout(io: Pick<LoginIo, "stdout"> = defaultIo()): number {
+export const LOGOUT_HELP = `Usage: nova-ai logout
+
+Removes the stored API key from ${"~"}/.nova-ai/credentials.json.`;
+
+/** `nova-ai logout`. args comes second so existing runLogout(io) callers keep working. */
+export function runLogout(
+  io: Pick<LoginIo, "stdout"> & Partial<Pick<LoginIo, "stderr">> = defaultIo(),
+  args: string[] = [],
+): number {
+  if (args.includes("--help") || args.includes("-h")) {
+    io.stdout.write(`${LOGOUT_HELP}\n`);
+    return 0;
+  }
+  if (args.length) {
+    (io.stderr ?? process.stderr).write(`Unknown option: ${args[0]}\n\n${LOGOUT_HELP}\n`);
+    return 2;
+  }
   const removed = deleteCredentials();
   io.stdout.write(removed ? "Logged out: the stored API key was removed.\n" : "No stored API key to remove.\n");
   if (process.env.NOVA_API_KEY) {
