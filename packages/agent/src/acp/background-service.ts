@@ -21,6 +21,7 @@ import { chatContentToText } from "../core/chat-content.js";
 import { readCredentials } from "../core/credentials.js";
 import { runHooks } from "../core/hooks.js";
 import { buildMemorySystemPrompt, sessionMemory } from "../core/memory.js";
+import { drainMailbox } from "../core/peer-messages.js";
 import { stripReasoningTags } from "../core/reasoning-tags.js";
 import { runTurn } from "../core/run-turn.js";
 import { deriveTitle } from "../core/sessions.js";
@@ -86,8 +87,11 @@ export class BackgroundService {
   createBackgroundToolApi(
     sessionId: string,
     client: acp.AgentContext,
+    options: { jobId?: string; jobTitle?: string } = {},
   ): BackgroundToolApi {
-    return {
+    const api: BackgroundToolApi = {
+      jobId: () => options.jobId,
+      jobTitle: () => options.jobTitle,
       startCommand: async (command, title) => {
         const response = await this.startBackgroundTerminal(
           { sessionId, command, title },
@@ -131,6 +135,7 @@ export class BackgroundService {
         return response.job;
       },
     };
+    return api;
   }
 
   async startBackgroundPrompt(
@@ -336,7 +341,10 @@ export class BackgroundService {
       model,
     );
     const reasoningEffort = await this.runtime.models.effortFor(model, session.effort);
-    const background = this.createBackgroundToolApi(params.sessionId, client);
+    const background = this.createBackgroundToolApi(params.sessionId, client, {
+      jobId,
+      jobTitle: this.backgroundJobs.get(jobId)?.title,
+    });
     const tools = buildSessionTools(session, this.runtime.clientCapabilities, {
       mode: null,
     });
@@ -461,6 +469,15 @@ export class BackgroundService {
             stripToolCallMarkup(chatContentToText(finalAssistant.content)),
           ).trim()
         : "";
+      // Peers that messaged this agent while it worked deliver here: the
+      // sending job's mailbox is drained into the handoff, so nothing sent
+      // while the job ran is lost, whether or not the job read its mail.
+      const peerMail = drainMailbox(`job:${jobId}`);
+      const peerSection = peerMail.length
+        ? `\n\nPeer messages sent to this job while it ran:\n${peerMail
+            .map((message) => `  #${message.id} from ${message.from}: ${message.text}`)
+            .join("\n")}`
+        : "";
       session.pendingBackgroundHandoffs.push({
         role: "user",
         content: truncateToolOutput(
@@ -468,7 +485,7 @@ export class BackgroundService {
             (finalText ||
               `(no final output; read_background_output with jobId ${jobId} has the full transcript)`),
           "Background job handoff",
-        ),
+        ) + peerSection,
       });
     }
   }

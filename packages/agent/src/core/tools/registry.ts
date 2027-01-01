@@ -8,7 +8,10 @@ import {
   startBackgroundCommandTool,
   waitForBackgroundJobsTool,
 } from "./background.js";
-import { askUserTool } from "./ask-user.js";
+import { readPeerMessagesTool, sendPeerMessageTool } from "./peer-messages.js";
+import {
+  askUserTool,
+} from "./ask-user.js";
 import { editFileTool } from "./edit-file.js";
 import { fetchUrlTool } from "./fetch-url.js";
 import { findFilesTool } from "./find-files.js";
@@ -41,6 +44,8 @@ const TOOLS: ToolDefinition[] = [
   waitForBackgroundJobsTool,
   killBackgroundJobTool,
   releaseBackgroundJobTool,
+  sendPeerMessageTool,
+  readPeerMessagesTool,
 ];
 
 export function availableTools(
