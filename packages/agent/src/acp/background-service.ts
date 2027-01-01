@@ -174,6 +174,19 @@ export class BackgroundService {
     });
 
     await emitBackgroundUpdate(client, "started", summarize(job));
+    // A detached agent is a peer too: register it so other sessions can
+    // message it while it runs (Claude's teammate/background-session model).
+    void import("../core/peer-session-registry.js").then(({ registerSession }) => {
+      registerSession({
+        sessionId: job.jobId,
+        name: job.title,
+        cwd: session.cwd,
+        kind: `job:${params.sessionId}`,
+        startedAt: new Date().toISOString(),
+        pid: process.pid,
+        title: job.title,
+      });
+    }).catch(() => {});
     void this.runBackgroundPrompt(
       job.jobId,
       params,
@@ -454,6 +467,11 @@ export class BackgroundService {
       if (!current || current.status !== "running") return;
       const summary = this.backgroundJobs.finish(jobId, status);
       await emitBackgroundUpdate(client, status, summary);
+      // Leave the peer registry: the job's inbox keps its unread mail for the
+      // handoff below, and aapsed entries age out of listings either way.
+      void import("../core/peer-session-registry.js")
+        .then(({ unregisterSession }) => unregisterSession(jobId))
+        .catch(() => {});
     } finally {
       // Queue a bounded handoff note; the next foreground prompt drains it
       // into history and the session file. If the process exits first, the

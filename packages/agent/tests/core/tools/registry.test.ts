@@ -66,6 +66,19 @@ describe("availableTools", () => {
     ]);
   });
 
+  it("offers the peer tools and search_sessions only with a background service", () => {
+    const without = availableTools(FULL_CAPABILITIES, makeEnvironment()).map(
+      (t) => t.name,
+    );
+    for (const name of [
+      "send_peer_message",
+      "read_peer_messages",
+      "search_sessions",
+    ]) {
+      assert.equal(without.includes(name), false, name);
+    }
+  });
+
   it("includes background tools only when a background service is available", () => {
     const withoutBackground = availableTools(
       FULL_CAPABILITIES,
@@ -85,6 +98,9 @@ describe("availableTools", () => {
     assert.equal(withBackground.includes("wait_for_background_jobs"), true);
     assert.equal(withBackground.includes("kill_background_job"), true);
     assert.equal(withBackground.includes("release_background_job"), true);
+    assert.equal(withBackground.includes("send_peer_message"), true);
+    assert.equal(withBackground.includes("read_peer_messages"), true);
+    assert.equal(withBackground.includes("search_sessions"), true);
   });
 
   it("does not include package scripts without terminal support", () => {

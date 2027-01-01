@@ -570,7 +570,31 @@ export class NovaAgent implements AgentRuntime {
       effort: null,
       settings,
     });
+    this.registerForPeerMessages(sessionId, params.cwd, title);
     return { mcpServers, mcpConnections, mcpFailures, skills };
+  }
+
+  /**
+   * Makes this session visible to other sessions on this machine (peer
+   * messaging's live registry). Registration is best-effort and refreshed
+   * per turn; a crashed session ages out within REGISTRY_STALE_MS.
+   */
+  private registerForPeerMessages(sessionId: string, cwd: string, title: string | null): void {
+    try {
+      void import("../core/peer-session-registry.js").then(({ registerSession }) => {
+        registerSession({
+          sessionId,
+          name: title ?? sessionId.slice(0, 8),
+          cwd,
+          kind: "session",
+          startedAt: new Date().toISOString(),
+          pid: process.pid,
+          ...(title ? { title } : {}),
+        });
+      });
+    } catch {
+      // Discovery is optional; a failed registration only hides this session.
+    }
   }
 
   async loadSession(
@@ -1324,6 +1348,20 @@ export class NovaAgent implements AgentRuntime {
                 client,
               )),
             ],
+            takePeerInjections: async () => {
+              // Live sessions read peer traffic at the same safe point as
+              // steering; held messages stay for the user.
+              const registry = await import("../core/peer-session-registry.js");
+              const { toInjectionMessages } = await import("../core/peer-turns.js");
+              return toInjectionMessages(registry.takePeerMessages(params.sessionId));
+            },
+            onTurnEnd: () => {
+              // Claude Code's idle notice: sessions that asked us to say when
+              // we go idle get a one-line reply, queued for them to read.
+              void import("../core/peer-turns.js").then(async ({ sendIdleNotices }) => {
+                await sendIdleNotices(params.sessionId);
+              });
+            },
             emit,
             novaClient,
             model,

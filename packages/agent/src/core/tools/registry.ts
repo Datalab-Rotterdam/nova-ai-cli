@@ -9,6 +9,13 @@ import {
   waitForBackgroundJobsTool,
 } from "./background.js";
 import { readPeerMessagesTool, sendPeerMessageTool } from "./peer-messages.js";
+import { searchSessionsTool } from "./session-search.js";
+import {
+  listPeerSessionsTool,
+  sendSessionMessageTool,
+  setInboundPolicyTool,
+  takePeerMessagesTool,
+} from "./peer-sessions.js";
 import {
   askUserTool,
 } from "./ask-user.js";
@@ -46,6 +53,11 @@ const TOOLS: ToolDefinition[] = [
   releaseBackgroundJobTool,
   sendPeerMessageTool,
   readPeerMessagesTool,
+  searchSessionsTool,
+  listPeerSessionsTool,
+  sendSessionMessageTool,
+  takePeerMessagesTool,
+  setInboundPolicyTool,
 ];
 
 export function availableTools(
