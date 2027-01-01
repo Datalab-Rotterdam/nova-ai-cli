@@ -75,6 +75,15 @@ export type RunTurnDeps = {
    * tool execution, so callers can steer an active turn without cancelling it.
    */
   takeSteeringMessages?(): ChatMessage[] | Promise<ChatMessage[]>;
+  /**
+   * Peer text from other live sessions, read at the same safe point as
+   * steering (between model requests). Claude Code injects peer messages
+   * mid-turn the same way; without this hook a message would only be seen
+   * when the agent thought to call take_peer_messages.
+   */
+  takePeerInjections?(): ChatMessage[] | Promise<ChatMessage[]>;
+  /** Fires once when the turn ends so callers can send idle notices. */
+  onTurnEnd?(): void | Promise<void>;
   emit(event: AgentEvent): void | Promise<void>;
   novaClient: NovaAI;
   model: string;
@@ -123,6 +132,8 @@ export async function runTurn(
     requestPermission,
     compactContext,
     takeSteeringMessages,
+    takePeerInjections,
+    onTurnEnd,
     emit,
     novaClient,
     model,
@@ -155,9 +166,16 @@ export async function runTurn(
       return { stopReason: "cancelled", turnMessages };
     }
 
-    if (hasCompletedRound && takeSteeringMessages) {
-      const steeringMessages = await takeSteeringMessages();
-      for (const message of steeringMessages) pushTurn(message);
+    if (hasCompletedRound) {
+      if (takeSteeringMessages) {
+        const steeringMessages = await takeSteeringMessages();
+        for (const message of steeringMessages) pushTurn(message);
+      }
+      // Peer messages use the same safe injection point as steering.
+      if (takePeerInjections) {
+        const peerMessages = await takePeerInjections();
+        for (const message of peerMessages) pushTurn(message);
+      }
     }
     hasCompletedRound = false;
 
@@ -468,6 +486,7 @@ export async function runTurn(
         await emit({ type: "text", text: completedAssistant });
       }
       pushTurn({ role: "assistant", content: completedAssistant });
+      if (onTurnEnd) await onTurnEnd();
       return {
         stopReason: forceFinalResponse ? "max_turn_requests" : "end_turn",
         turnMessages,

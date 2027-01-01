@@ -26,6 +26,9 @@ import { basename, dirname, join, posix, resolve, win32 } from "node:path";
  */
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
+/** Modes for shared `~/.nova-ai` files: private to the user. */
+export const NOVA_DIR_MODE = DIR_MODE;
+export const NOVA_FILE_MODE = FILE_MODE;
 const SLUG_MAX_LENGTH = 40;
 
 /** `NOVA_AI_HOME` or `~/.nova-ai`. */

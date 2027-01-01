@@ -59,6 +59,7 @@ export function makeToolContext(
     background?: BackgroundToolApi;
     cwd?: string;
     environment?: Partial<ToolEnvironment>;
+    sessionId?: string;
   } = {},
 ): ToolContext {
   const host: ToolHost = {
@@ -70,7 +71,7 @@ export function makeToolContext(
 
   return {
     host,
-    sessionId: "session-1",
+    sessionId: overrides.sessionId ?? "session-1",
     toolCallId: "tool-call-1",
     cwd: overrides.cwd ?? process.cwd(),
     environment: makeEnvironment(overrides.environment),

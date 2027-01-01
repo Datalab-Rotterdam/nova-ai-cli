@@ -94,6 +94,10 @@ export type BackgroundToolApi = {
   ): Promise<BackgroundToolWaitResult>;
   kill(jobId: string): Promise<BackgroundJobSummary>;
   release(jobId: string): Promise<BackgroundJobSummary>;
+  /** This job's own id, so a tool can address it on behalf of the agent. */
+  jobId?(): string | undefined;
+  /** This job's title, for peer messages' sender label. */
+  jobTitle?(): string | undefined;
 };
 
 function defaultBackgroundJobsDir(): string {

@@ -101,7 +101,7 @@ function legacyDir(): string {
 }
 
 /** Every directory that may hold session files, existing or not. */
-function sessionDirs(): string[] {
+export function sessionDirs(): string[] {
   const override = overrideDir();
   if (override) return [override];
   let projectKeys: string[] = [];
