@@ -7,7 +7,8 @@ import {
   type PeerSession,
 } from "../peer-session-registry.js";
 import { listPeerSessions } from "../peer-session-registry.js";
-import { REMOTE_UNAVAILABLE_REASON, REMOTE_TRANSPORT_ENABLED } from "../remote-transport.js";
+import { REMOTE_UNAVAILABLE_REASON } from "../remote-unavailable-reason.js";
+import { REMOTE_TRANSPORT_ENABLED } from "../remote-transport.js";
 import type { ToolDefinition } from "./types.js";
 
 /**

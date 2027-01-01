@@ -1,8 +1,11 @@
 import type { PeerSession, SendOutcome } from "./peer-session-registry.js";
 import type { QueuedPeerMessage } from "./peer-session-registry.js";
+import { REMOTE_UNAVAILABLE_REASON } from "./remote-unavailable-reason.js";
+import { notImplementedUpstreamRemoteTransport } from "./remote-pending-upstream.js";
+export { notImplementedUpstreamRemoteTransport };
 
 /**
- * Remote session transport — PLACEHOLDER, DISABLED.
+ * Remote session transport — seam for cross-machine peer messaging.
  *
  * The local registry (peer-session-registry.ts) only knows sessions on this
  * machine. Reaching sessions on other machines needs a transport that
@@ -11,16 +14,13 @@ import type { QueuedPeerMessage } from "./peer-session-registry.js";
  * cross-machine outbound from sessions that never signed up for it.
  *
  * This seam is the narrow slot where that lands, so the tools and registry
- * code above never grow a second notion of addressing: everything speaking
+ * code never grow a second notion of addressing: everything speaking
  * "peer to session X" goes through PeerTransport, and today the only
  * transport is the local file drop. Flip REMOTE_TRANSPORT_ENABLED (or wire a
  * real implementation) and the same tools become cross-machine.
  */
 
 export const REMOTE_TRANSPORT_ENABLED = false;
-
-export const REMOTE_UNAVAILABLE_REASON =
-  "Remote sessions are not implemented yet: the transport seam exists but no cross-machine carrier ships in this build. Local sessions on this machine work today.";
 
 export type RemotePeerMessage = QueuedPeerMessage & {
   /** Which machine the session runs on, once a transport provides it. */
@@ -65,21 +65,9 @@ export const localTransport: PeerTransport = {
   },
 };
 
-/**
- * A no-op remote transport that every call reports as unavailable. Keeping
- * the object real (rather than a null check at call sites) means the tools
- * and future relay code share one shape and the door is a grep away.
- */
-export const disabledRemoteTransport: PeerTransport = {
-  kind: "remote",
-  sessions: async () => [],
-  deliver: async () => ({ delivered: false, reason: REMOTE_UNAVAILABLE_REASON }),
-  take: async () => [],
-};
-
 /** The transport the rest of the code should use. */
 export function activePeerTransports(): PeerTransport[] {
   return REMOTE_TRANSPORT_ENABLED
-    ? [localTransport, disabledRemoteTransport]
+    ? [localTransport, notImplementedUpstreamRemoteTransport]
     : [localTransport];
 }

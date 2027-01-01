@@ -21,7 +21,9 @@ import {
 import { listPeerSessionsTool, sendSessionMessageTool, takePeerMessagesTool, setInboundPolicyTool } from "../../src/core/tools/peer-sessions.js";
 import { makeToolContext } from "./tools/test-helpers.js";
 import { toInjectionMessages, sendIdleNotices } from "../../src/core/peer-turns.js";
-import { REMOTE_TRANSPORT_ENABLED, REMOTE_UNAVAILABLE_REASON } from "../../src/core/remote-transport.js";
+import { REMOTE_TRANSPORT_ENABLED, activePeerTransports, localTransport } from "../../src/core/remote-transport.js";
+import { notImplementedUpstreamRemoteTransport } from "../../src/core/remote-pending-upstream.js";
+import { REMOTE_UNAVAILABLE_REASON } from "../../src/core/remote-unavailable-reason.js";
 
 const home = join(tmpdir(), `nova-peer-registry-${Date.now()}-${process.pid}`);
 process.env.NOVA_AI_HOME = home;
@@ -372,7 +374,38 @@ describe("peer session tools", () => {
 describe("remote transport placeholder", () => {
   it("is disabled in this build", () => {
     assert.equal(REMOTE_TRANSPORT_ENABLED, false);
-    assert.match(REMOTE_UNAVAILABLE_REASON, /not implemented/);
+    assert.match(REMOTE_UNAVAILABLE_REASON, /not implemented upstream/);
+  });
+
+  it("stub refuses every delivery with a named reason, never throws", async () => {
+    const result = await notImplementedUpstreamRemoteTransport.deliver({
+      fromSessionId: "local-sender",
+      senderPolicy: "accept",
+      toSessionId: "some-remote-session",
+      text: "hello across machines",
+    });
+    assert.equal(result.delivered, false);
+    assert.ok("reason" in result);
+    assert.match(result.reason, /not implemented upstream/);
+  });
+
+  it("stub lists no remote sessions and yields no traffic", async () => {
+    assert.deepEqual(await notImplementedUpstreamRemoteTransport.sessions(), []);
+    assert.deepEqual(await notImplementedUpstreamRemoteTransport.take("any-session"), []);
+  });
+
+  it("stub satisfies the same PeerTransport shape the local one does", () => {
+    const kinds = [localTransport.kind, notImplementedUpstreamRemoteTransport.kind];
+    assert.deepEqual(kinds, ["local", "remote"]);
+    for (const key of ["sessions", "deliver", "take"] as const) {
+      assert.equal(typeof notImplementedUpstreamRemoteTransport[key], "function", key);
+    }
+  });
+
+  it("active transports exclude the remote one while the flag is off", () => {
+    const transports = activePeerTransports();
+    assert.equal(transports.length, 1);
+    assert.equal(transports[0]!.kind, "local");
   });
 });
 
